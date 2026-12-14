@@ -106,7 +106,7 @@ const lines = [
   "",
   `**Important:** ${report.mode}. Use human-reviewed labels before treating calibration results as quality evidence.`,
   "",
-  `Correct build: ${report.correctBuild.passedTests}/14 passing; failures: ${correctFailures.length ? correctFailures.join("; ") : "none"}.`,
+  `Correct build: ${report.correctBuild.passedTests}/${report.correctBuild.passedTests + correctFailures.length} passing; failures: ${correctFailures.length ? correctFailures.join("; ") : "none"}.`,
   "",
   "| App variant | Caught? | Catching test | Detection source | Failures |",
   "| --- | --- | --- | --- | ---: |",
