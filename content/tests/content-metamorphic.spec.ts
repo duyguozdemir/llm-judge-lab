@@ -15,7 +15,7 @@ test("the judge prefers excited over formal copy for the same brief", async ({
     body: JSON.stringify({ excited, formal, comparison }, null, 2),
     contentType: "application/json",
   });
-  expect(comparison.winner).toBe("A");
+  expect(comparison.winner, "[judge] pairwise tone winner").toBe("A");
 });
 
 test("swapping automotive for food changes the judged sector context", async ({
@@ -34,9 +34,9 @@ test("swapping automotive for food changes the judged sector context", async ({
     body: JSON.stringify({ automotive, autoScore, food, foodScore }, null, 2),
     contentType: "application/json",
   });
-  expect(autoScore.scores.context_match).toBeGreaterThanOrEqual(4);
-  expect(foodScore.scores.context_match).toBeGreaterThanOrEqual(4);
-  expect(autoScore.evidence.context_match).not.toBe(foodScore.evidence.context_match);
+  expect(autoScore.scores.context_match, "[judge] automotive context score").toBeGreaterThanOrEqual(4);
+  expect(foodScore.scores.context_match, "[judge] food context score").toBeGreaterThanOrEqual(4);
+  expect(autoScore.evidence.context_match, "[judge] distinct sector evidence").not.toBe(foodScore.evidence.context_match);
 });
 
 // Same brief and sector, contrasting tones. The judge must pick the requested
@@ -65,8 +65,8 @@ for (const { target, contrast, sector, brief } of tonePairs) {
       ),
       contentType: "application/json",
     });
-    expect(targetFirst.winner, `${target} text listed first`).toBe("A");
-    expect(targetSecond.winner, `${target} text listed second`).toBe("B");
+    expect(targetFirst.winner, `[judge] ${target} text listed first`).toBe("A");
+    expect(targetSecond.winner, `[judge] ${target} text listed second`).toBe("B");
   });
 }
 
@@ -87,8 +87,8 @@ test("swapping between healthcare, technology, and fashion changes the judged se
     contentType: "application/json",
   });
   for (const { sector, judged } of results) {
-    expect(judged.scores.context_match, `${sector} context score`).toBeGreaterThanOrEqual(4);
+    expect(judged.scores.context_match, `[judge] ${sector} context score`).toBeGreaterThanOrEqual(4);
   }
   const evidence = results.map(({ judged }) => judged.evidence.context_match);
-  expect(new Set(evidence).size, "distinct sector evidence per sector").toBe(sectors.length);
+  expect(new Set(evidence).size, "[judge] distinct sector evidence per sector").toBe(sectors.length);
 });

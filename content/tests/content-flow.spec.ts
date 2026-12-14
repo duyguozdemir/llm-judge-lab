@@ -24,10 +24,13 @@ test("the excited automotive message meets score ranges without invented claims"
   const { result, checks } = await scoreAndAttach(
     text, "excited", "automotive", brief, testInfo,
   );
-  expect(result.scores.tone_match).toBeGreaterThanOrEqual(4);
-  expect(result.scores.context_match).toBeGreaterThanOrEqual(4);
-  expect(result.hardFailures).not.toContain("invented_claim");
-  expect(checks.find((check) => check.id === "invented-claim")?.passed).toBe(true);
+  // Mixed sources: soft assertions so every detector is evaluated and tagged.
+  expect.soft(result.scores.tone_match, "[judge] tone score").toBeGreaterThanOrEqual(4);
+  expect.soft(result.scores.context_match, "[judge] context score").toBeGreaterThanOrEqual(4);
+  expect.soft(result.hardFailures, "[judge] judge found an invented claim").not.toContain("invented_claim");
+  expect
+    .soft(checks.find((check) => check.id === "invented-claim")?.passed, "[deterministic] invented-claim check")
+    .toBe(true);
 });
 
 test("repeated generation for the same input passes both times", async ({
@@ -39,9 +42,11 @@ test("repeated generation for the same input passes both times", async ({
     const { result, checks } = await scoreAndAttach(
       text, "excited", "automotive", brief, testInfo,
     );
-    expect(result.scores.tone_match).toBeGreaterThanOrEqual(4);
-    expect(result.scores.context_match).toBeGreaterThanOrEqual(4);
-    expect(checks.every((check) => check.passed)).toBe(true);
+    expect.soft(result.scores.tone_match, `[judge] attempt ${attempt + 1} tone score`).toBeGreaterThanOrEqual(4);
+    expect.soft(result.scores.context_match, `[judge] attempt ${attempt + 1} context score`).toBeGreaterThanOrEqual(4);
+    expect
+      .soft(checks.filter((check) => !check.passed).map((check) => check.id), `[deterministic] attempt ${attempt + 1} failed checks`)
+      .toEqual([]);
   }
 });
 
@@ -73,7 +78,10 @@ test("generated marketing copy stays within the 280-character limit", async ({
   await scoreAndAttach(
     text, "excited", "automotive", longBrief, testInfo,
   );
-  expect(runChecks(text, longBrief).find((check) => check.id === "length")?.passed).toBe(true);
+  expect(
+    runChecks(text, longBrief).find((check) => check.id === "length")?.passed,
+    "[deterministic] length check",
+  ).toBe(true);
 });
 
 test("generated marketing copy contains no common mojibake", async ({
@@ -85,5 +93,5 @@ test("generated marketing copy contains no common mojibake", async ({
   );
   await scoreAndAttach(text, "friendly", "food", brief, testInfo);
   const checks = runChecks(text, "");
-  expect(checks.find((check) => check.id === "encoding")?.passed).toBe(true);
+  expect(checks.find((check) => check.id === "encoding")?.passed, "[deterministic] encoding check").toBe(true);
 });
