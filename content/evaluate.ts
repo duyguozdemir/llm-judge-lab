@@ -41,10 +41,18 @@ const matrix = runs.map((run) => {
   const caught = detector
     ? run.failedTests.includes(detector.test)
     : false;
+  // Prefer measured attribution: tests tag assertion messages with
+  // [deterministic] or [judge]; fall back to the configured sources otherwise.
+  const messages = detector ? (run.failureMessages[detector.test] ?? []).join("\n") : "";
+  const measured = [
+    ...(messages.includes("[deterministic]") ? ["deterministic checks"] : []),
+    ...(messages.includes("[judge]") ? ["judge"] : []),
+  ];
   return {
     bug: run.bug,
     caught,
-    caughtBy: caught ? detector.caughtBy : [],
+    caughtBy: caught ? (measured.length ? measured : detector.caughtBy) : [],
+    attribution: caught ? (measured.length ? "measured" : "configured") : null,
     catchingTest: caught ? detector.test : null,
     failedTests: run.failedTests,
     passedTests: run.passedTests,
@@ -112,7 +120,7 @@ const lines = [
   "| --- | --- | --- | --- | ---: |",
   ...matrix.map(
     (row) =>
-      `| ${row.bug} | ${row.caught ? "yes" : "no"} | ${row.catchingTest ?? "none"} | ${row.caughtBy.join(", ") || "none"} | ${row.failedTests.length} |`,
+      `| ${row.bug} | ${row.caught ? "yes" : "no"} | ${row.catchingTest ?? "none"} | ${row.caughtBy.join(", ") || "none"}${row.attribution === "measured" ? " (measured)" : ""} | ${row.failedTests.length} |`,
   ),
   "",
   `Uncaught bugs: ${uncaughtBugs.length ? uncaughtBugs.join(", ") : "none"}.`,

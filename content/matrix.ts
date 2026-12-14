@@ -6,6 +6,8 @@ export type BugRun = {
   exitCode: number;
   elapsedMs: number;
   failedTests: string[];
+  /** Failure messages per failed test title, for measured attribution. */
+  failureMessages: Record<string, string[]>;
   passedTests: number;
   error?: string;
 };
@@ -23,6 +25,7 @@ const BUGS = [
 function collectSpecs(
   suites: Array<Record<string, unknown>>,
   failed: string[],
+  messages: Record<string, string[]> = {},
 ): number {
   let passed = 0;
   for (const suite of suites) {
@@ -34,12 +37,15 @@ function collectSpecs(
         const lastResult = results?.at(-1);
         if (lastResult?.status === "passed") passed += 1;
         else if (lastResult?.status !== "skipped") {
-          failed.push(String(spec.title ?? "unnamed test"));
+          const title = String(spec.title ?? "unnamed test");
+          failed.push(title);
+          const errors = lastResult?.errors as Array<{ message?: string }> | undefined;
+          messages[title] = (errors ?? []).map((entry) => entry.message ?? "");
         }
       }
     }
     const children = suite.suites as Array<Record<string, unknown>> | undefined;
-    if (children) passed += collectSpecs(children, failed);
+    if (children) passed += collectSpecs(children, failed, messages);
   }
   return passed;
 }
@@ -62,6 +68,7 @@ export function runMatrix(): BugRun[] {
       },
     );
     const failedTests: string[] = [];
+    const failureMessages: Record<string, string[]> = {};
     let passedTests = 0;
     let error: string | undefined;
     try {
@@ -75,7 +82,7 @@ export function runMatrix(): BugRun[] {
           report.errors?.map((entry) => entry.message).filter(Boolean).join("\n") ||
           "Playwright returned no test results.";
       } else {
-        passedTests = collectSpecs(report.suites, failedTests);
+        passedTests = collectSpecs(report.suites, failedTests, failureMessages);
       }
     } catch {
       error = (result.stderr || result.stdout || "No Playwright report was returned")
@@ -86,6 +93,7 @@ export function runMatrix(): BugRun[] {
       exitCode: result.status ?? 1,
       elapsedMs: Date.now() - started,
       failedTests,
+      failureMessages,
       passedTests,
       ...(result.status === 0 && error
         ? { error: "Playwright exited without test results." }
