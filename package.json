@@ -1,0 +1,25 @@
+{
+  "name": "llm-judge-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "content:app": "tsx --env-file-if-exists=.env content/app/server.ts",
+    "content:test": "playwright test content/tests",
+    "content:test:offline": "LLM_MOCK=1 playwright test content/tests",
+    "content:calibrate": "tsx --env-file-if-exists=.env content/calibrate.ts",
+    "content:matrix": "tsx --env-file-if-exists=.env content/matrix.ts",
+    "content:evaluate": "tsx --env-file-if-exists=.env content/evaluate.ts",
+    "judge": "tsx --env-file-if-exists=.env content/cli.ts",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^24.10.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}
