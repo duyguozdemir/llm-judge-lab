@@ -1,6 +1,6 @@
 # AI-assisted test automation demo
 
-Testing AI-generated text with an LLM judge
+## Testing AI-generated text with an LLM judge
 
 This module tests marketing messages generated from a selected tone, sector, and
 short brief. It combines fast deterministic checks with an LLM judge, three-run
